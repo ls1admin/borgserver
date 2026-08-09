@@ -1,7 +1,7 @@
 version: '3'
 services:
  borgserver:
-  image: nold360/borgserver
+  image: ghcr.io/ls1admin/borgserver:latest
   #build: .
   volumes:
    - ./backup:/backup
