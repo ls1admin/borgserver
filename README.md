@@ -202,6 +202,24 @@ server only serves 2.x clients, and 1.x repositories cannot be used with it with
 `borg transfer`. It is published for testing; `latest` will never point at it while upstream calls
 it beta.
 
+#### SSH URL path semantics in borg 2.x
+
+Borg 2.x interprets SSH URLs differently from borg 1.x when using relative vs. absolute paths:
+
+- **borg 2.x:** A URL with a double slash (`ssh://user@host//abs/path`) is absolute; a single slash
+  (`ssh://user@host/rel/path`) is relative to the server's working directory.
+- **borg 1.x:** A single slash always means absolute.
+
+Because this server's forced command changes the working directory (`cd /backup/<client>`), a 2.x
+client must use the **double-slash form** for absolute paths. For example, to create a repository
+at `/backup/myclient/myrepo`, use:
+
+```
+borg2 repo-create --repo ssh://borg@backupserver//backup/myclient/myrepo
+```
+
+Borg 1.x clients continue to use the single-slash form and are unaffected by this difference.
+
 ### Client version compatibility
 
 A 1.4 server serves older borg 1.x clients — including the 1.2.8 shipped by Ubuntu 24.04 — because

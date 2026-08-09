@@ -26,6 +26,8 @@ chmod 0755 "$WORK"
 cleanup() {
 	docker rm -f "$SRV" "$SRV_AO" >/dev/null 2>&1
 	docker network rm "$NET" >/dev/null 2>&1
+	docker run --rm -v "${WORK}:/work" --entrypoint chown "$IMAGE" \
+		-R "$(id -u):$(id -g)" /work >/dev/null 2>&1 || true
 	rm -rf "$WORK"
 }
 trap cleanup EXIT
@@ -81,13 +83,18 @@ assert_contains "$AK" "--restrict-to-path /backup/testclient" "testclient is pat
 echo "== borg round trip =="
 if [[ "$BORG_SERIES" == 2.* ]] ; then
 	BORG_CLIENT_SCRIPT='borg2 repo-create --encryption=none && borg2 create smoke /etc/hostname && borg2 repo-list'
+	# borg 2.x reads a single-slash path as relative to the forced command's
+	# cwd; a double slash is what means "absolute" there. borg 1.x treats a
+	# single slash as absolute already.
+	BORG_REPO_URL="ssh://borg@${SRV}//backup/testclient/smokerepo"
 else
 	BORG_CLIENT_SCRIPT='borg init -e none && borg create ::smoke /etc/hostname && borg list'
+	BORG_REPO_URL="ssh://borg@${SRV}/backup/testclient/smokerepo"
 fi
 
 CLIENT_OUT="$(docker run --rm --network "$NET" -v "${WORK}:/work" \
 	-e DEBIAN_FRONTEND=noninteractive \
-	-e BORG_REPO="ssh://borg@${SRV}/backup/testclient/smokerepo" \
+	-e BORG_REPO="${BORG_REPO_URL}" \
 	-e BORG_RSH="ssh -i /work/client_key -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
 	-e BORG_UNKNOWN_UNENCRYPTED_REPO_ACCESS_IS_OK=yes \
 	-e BORG_RELOCATED_REPO_ACCESS_IS_OK=yes \
