@@ -157,6 +157,43 @@ And create your first backup!
  $ borg create backup:my_first_borg_repo::documents-2017-11-01 /home/user/MyImportentDocs
 ```
 
+### Automatic nightly updates
+
+Because the image is rebuilt daily and only republished when something actually changed (see
+[Rebuild policy](#rebuild-policy)), a nightly `pull` is cheap: most nights the digest is identical,
+nothing is downloaded and the container keeps running. On the nights a security fix does land, you
+get it without touching anything.
+
+Two ways to set that up:
+
+**a) watchtower, as part of the compose stack.** The
+[docker-compose.yml](https://github.com/ls1admin/borgserver/blob/master/docker-compose.yml) ships a
+commented-out `watchtower` service — uncomment it to enable. It checks at 04:00 nightly, and pulls
+and restarts *only* if the digest changed. `--label-enable` scopes it to containers carrying
+`com.centurylinklabs.watchtower.enable=true`, which is already set on the `borgserver` service, so
+it will not touch anything else on the host.
+
+Note that this mounts `/var/run/docker.sock`, which gives the watchtower container root-equivalent
+control of the host. That is a real trade-off on a machine whose job is holding your backups.
+
+**b) A host cron job or systemd timer.** No extra container and no exposed docker socket:
+
+```
+0 4 * * * cd /srv/borgserver && docker compose pull -q && docker compose up -d
+```
+
+`docker compose up -d` is a no-op when the image digest has not changed, so this only restarts the
+container on a real update.
+
+**Pick the window carefully.** Either approach restarts the container, which drops any backup that
+is in flight — the client's SSH connection dies mid-transfer. Borg is designed to survive this (the
+next run resumes; no archive is left half-committed), but the repository can be left holding a stale
+lock that the client clears with `borg break-lock`. Schedule the update so it cannot overlap your
+clients' backup runs.
+
+This only works while you track a moving tag such as `latest`, `1.4` or `1`. If you pin to a digest,
+updates are deliberately your call and neither approach will do anything.
+
 ## Docker Releases
 
 Images are published to the GitHub Container Registry only:
