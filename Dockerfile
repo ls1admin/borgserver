@@ -19,7 +19,7 @@ LABEL org.opencontainers.image.source="https://github.com/ls1admin/borgserver" \
       org.opencontainers.image.description="BorgBackup server over SSH, Debian trixie, borg ${BORG_SERIES}" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.version="${BORG_SERIES}" \
-      de.ls1.borgserver.fingerprint="${FINGERPRINT}"
+      de.tum.cit.aet.borgserver.fingerprint="${FINGERPRINT}"
 
 # Volume for SSH-Keys
 VOLUME /sshkeys
