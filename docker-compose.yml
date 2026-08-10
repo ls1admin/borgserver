@@ -1,7 +1,7 @@
 version: '3'
 services:
  borgserver:
-  image: nold360/borgserver
+  image: ghcr.io/ls1admin/borgserver:latest
   #build: .
   volumes:
    - ./backup:/backup
@@ -19,3 +19,30 @@ services:
    # Filename of Admins SSH-Key; has full access to all repos
    BORG_ADMIN: ""
   restart: unless-stopped
+  labels:
+   # Opts this container in to the watchtower updater below.
+   com.centurylinklabs.watchtower.enable: "true"
+
+ # Optional: pull a new borgserver image every night and restart the container
+ # only if the digest actually changed. Uncomment to enable.
+ #
+ # The image is rebuilt daily but only republished when the base image, a
+ # package in it, or this repository changed, so most nights this is a no-op
+ # and the container is left running untouched.
+ #
+ # NOTE: mounting the docker socket gives this container root-equivalent
+ # control of the host. If you would rather not do that on a backup server,
+ # see the host-cron alternative in the README instead.
+ #
+ # watchtower:
+ #  image: containrrr/watchtower:latest
+ #  volumes:
+ #   - /var/run/docker.sock:/var/run/docker.sock
+ #  environment:
+ #   # The schedule below is read in this timezone; the default is UTC.
+ #   TZ: "Europe/Berlin"
+ #  # Six-field cron (the leading field is seconds): 04:00 every night.
+ #  # Pick a window that cannot overlap your clients' backup runs - an update
+ #  # restarts the container and drops any backup that is in flight.
+ #  command: --label-enable --cleanup --schedule "0 0 4 * * *"
+ #  restart: unless-stopped

@@ -3,28 +3,37 @@ AddressFamily any
 ListenAddress 0.0.0.0
 ListenAddress ::
 
-HostKey /sshkeys/host/ssh_host_rsa_key
 HostKey /sshkeys/host/ssh_host_ed25519_key
+HostKey /sshkeys/host/ssh_host_rsa_key
 
+# Only the borg user, only public keys, only the forced command in
+# authorized_keys. Nothing else is reachable over this daemon.
+AllowUsers borg
 PermitRootLogin no
 StrictModes yes
-MaxSessions 20
 
 PubkeyAuthentication yes
 AuthorizedKeysFile	.ssh/authorized_keys
-
-LogLevel INFO
-
 PasswordAuthentication no
-ChallengeResponseAuthentication no
-UsePAM yes
-AllowAgentForwarding no
-AllowTcpForwarding no
-X11Forwarding no
+PermitEmptyPasswords no
+KbdInteractiveAuthentication no
+GSSAPIAuthentication no
+UsePAM no
+
+LoginGraceTime 30
+MaxAuthTries 3
+MaxSessions 20
+MaxStartups 10:30:60
+
+KexAlgorithms sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
+
+DisableForwarding yes
 PermitTTY no
 PrintMotd no
-PermitTunnel no
-Subsystem	sftp	/bin/false
+
+LogLevel INFO
 
 ClientAliveInterval 10
 ClientAliveCountMax 30
